@@ -62,7 +62,7 @@ uint8_t cover_switch_clusters_cnt = 0;
 zigbee_cover_cluster cover_clusters[3];
 uint8_t cover_clusters_cnt = 0;
 
-hal_zigbee_cluster  clusters[32];
+hal_zigbee_cluster  clusters[40];
 hal_zigbee_endpoint endpoints[10];
 
 uint16_t relay_pulse_ms = 100;
@@ -386,8 +386,11 @@ void parse_config() {
         }
         cover_cluster_add_to_endpoint(&cover_clusters[index],
                                       &endpoints[cover_base + index]);
-    }
 
+        // Group cluster is stateless, safe to add to multiple endpoints
+        group_cluster_add_to_endpoint(&group_cluster,
+                                      &endpoints[cover_base + index]);
+    }
     hal_zigbee_init(endpoints, total_endpoints);
     while (cursor != (char *)device_config_str.data) {
         cursor--;

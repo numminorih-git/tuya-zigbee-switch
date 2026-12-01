@@ -209,8 +209,10 @@ const romasku = {
                 const parts = value.slice(0, -1).split(';');  // Drop last ;
                 if (parts.length < 2) throw new Error("Model and/or manufacturer missing");
                 for (const part of parts.slice(2)) {
-                    if (part == 'SLP') {
-                        continue;   
+                    if (part.startsWith('LP')) {
+                        continue;
+                    } else if (part.startsWith('PD')) {
+                        continue;
                     } else if (part[0] == 'D') {
                         if (!/^D\d+$/.test(part)) {
                             throw new Error(`Debounce option ${part} is invalid. Use D<N>, e.g. D100 or D0`);
@@ -238,7 +240,7 @@ const romasku = {
                     } else if(part[0] == 'i') {
                         ; // TODO: write validation
                     } else {
-                        throw new Error(`Invalid entry ${part}. Should start with one of B, BT, C, D, I, L, M, R, S, SLP, X, i`);
+                        throw new Error(`Invalid entry ${part}. Should start with one of B, BT, C, D, I, L, LP, M, PD, R, S, X, i`);
                     }
                 }
             },
@@ -16795,7 +16797,6 @@ const definitions = [
             deviceEndpoints({ endpoints: {"switch_left": 1, "switch_right": 2, "relay_left": 3, "relay_right": 4, } }),
             romasku.deviceConfig("device_config", "switch_left"),
             romasku.multiPressResetCount("multi_press_reset_count", "switch_left"),
-            romasku.networkIndicator("network_led", "switch_left"),
             onOff({ endpointNames: ["relay_left", "relay_right"] }),
             romasku.pressAction("switch_left_press_action", "switch_left"),
             romasku.switchMode("switch_left_mode", "switch_left"),
@@ -17020,6 +17021,126 @@ const definitions = [
             ]);
 
 
+        },
+        ota: true,
+    },
+    {
+        zigbeeModel: [
+            "TS130F-NOUS",
+        ],
+        model: "L12Z",
+        vendor: "Tuya-custom",
+        description: "Custom switch (https://github.com/romasku/tuya-zigbee-switch)",
+        extend: [
+            deviceEndpoints({ endpoints: {"cover_switch": 1, "cover": 2, } }),
+            romasku.deviceConfig("device_config", "cover_switch"),
+            romasku.multiPressResetCount("multi_press_reset_count", "cover_switch"),
+            romasku.networkIndicator("network_led", "cover_switch"),
+            windowCovering({ 
+                controls: ["lift"],
+                coverInverted: true,
+                configureReporting: true,
+                endpointNames: ["cover"]
+            }),
+            romasku.coverMoving("moving", "cover"),
+            romasku.coverMotorReversal("cover_motor_reversal", "cover"),
+            romasku.coverOpenTime("cover_open_time", "cover"),
+            romasku.coverCloseTime("cover_close_time", "cover"),
+            romasku.coverOpenDeadzone("cover_open_deadzone", "cover"),
+            romasku.coverClosedDeadzone("cover_closed_deadzone", "cover"),
+            romasku.coverSwitchPressAction("cover_switch_press_action", "cover_switch"),
+            romasku.coverSwitchType("cover_switch_type", "cover_switch"),
+            romasku.coverSwitchInvert("cover_switch_invert", "cover_switch"),
+            romasku.coverSwitchCoverIndex("cover_switch_cover_index", "cover_switch", 1),
+            romasku.coverSwitchLocalMode("cover_switch_local_mode", "cover_switch"),
+            romasku.coverSwitchBindedMode("cover_switch_binded_mode", "cover_switch"),
+            romasku.coverSwitchLongPressDuration("cover_switch_long_press_duration", "cover_switch"),
+        ],
+        meta: { multiEndpoint: true },
+        configure: async (device, coordinatorEndpoint, logger) => {
+
+
+            const coverSwitch1 = device.getEndpoint(1);
+            await reporting.bind(coverSwitch1, coordinatorEndpoint, ["genMultistateInput"]);
+            await coverSwitch1.configureReporting("genMultistateInput", [
+                {
+                    attribute: "presentValue",
+                    minimumReportInterval: 0,
+                    maximumReportInterval: constants.repInterval.MAX,
+                    reportableChange: 1,
+                },
+            ]);
+
+            const cover1 = device.getEndpoint(2);
+            await reporting.bind(cover1, coordinatorEndpoint, ["closuresWindowCovering"]);
+            await cover1.configureReporting("closuresWindowCovering", [
+                {
+                    attribute: {ID: 0xff00, type: Zcl.DataType.ENUM8},
+                    minimumReportInterval: 0,
+                    maximumReportInterval: constants.repInterval.MAX,
+                    reportableChange: 1,
+                },
+            ]);
+        },
+        ota: true,
+    },
+    {
+        zigbeeModel: [
+            "TS130F-NOV2",
+        ],
+        model: "QS-Zigbee-C03",
+        vendor: "Tuya-custom",
+        description: "Custom switch (https://github.com/romasku/tuya-zigbee-switch)",
+        extend: [
+            deviceEndpoints({ endpoints: {"cover_switch": 1, "cover": 2, } }),
+            romasku.deviceConfig("device_config", "cover_switch"),
+            romasku.multiPressResetCount("multi_press_reset_count", "cover_switch"),
+            romasku.networkIndicator("network_led", "cover_switch"),
+            windowCovering({ 
+                controls: ["lift"],
+                coverInverted: true,
+                configureReporting: true,
+                endpointNames: ["cover"]
+            }),
+            romasku.coverMoving("moving", "cover"),
+            romasku.coverMotorReversal("cover_motor_reversal", "cover"),
+            romasku.coverOpenTime("cover_open_time", "cover"),
+            romasku.coverCloseTime("cover_close_time", "cover"),
+            romasku.coverOpenDeadzone("cover_open_deadzone", "cover"),
+            romasku.coverClosedDeadzone("cover_closed_deadzone", "cover"),
+            romasku.coverSwitchPressAction("cover_switch_press_action", "cover_switch"),
+            romasku.coverSwitchType("cover_switch_type", "cover_switch"),
+            romasku.coverSwitchInvert("cover_switch_invert", "cover_switch"),
+            romasku.coverSwitchCoverIndex("cover_switch_cover_index", "cover_switch", 1),
+            romasku.coverSwitchLocalMode("cover_switch_local_mode", "cover_switch"),
+            romasku.coverSwitchBindedMode("cover_switch_binded_mode", "cover_switch"),
+            romasku.coverSwitchLongPressDuration("cover_switch_long_press_duration", "cover_switch"),
+        ],
+        meta: { multiEndpoint: true },
+        configure: async (device, coordinatorEndpoint, logger) => {
+
+
+            const coverSwitch1 = device.getEndpoint(1);
+            await reporting.bind(coverSwitch1, coordinatorEndpoint, ["genMultistateInput"]);
+            await coverSwitch1.configureReporting("genMultistateInput", [
+                {
+                    attribute: "presentValue",
+                    minimumReportInterval: 0,
+                    maximumReportInterval: constants.repInterval.MAX,
+                    reportableChange: 1,
+                },
+            ]);
+
+            const cover1 = device.getEndpoint(2);
+            await reporting.bind(cover1, coordinatorEndpoint, ["closuresWindowCovering"]);
+            await cover1.configureReporting("closuresWindowCovering", [
+                {
+                    attribute: {ID: 0xff00, type: Zcl.DataType.ENUM8},
+                    minimumReportInterval: 0,
+                    maximumReportInterval: constants.repInterval.MAX,
+                    reportableChange: 1,
+                },
+            ]);
         },
         ota: true,
     },
